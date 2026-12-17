@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04060c">
+<title>请在系统浏览器打开 · 甲虫冒险</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; width: 100%; min-height: 100%;
+    background: radial-gradient(120% 75% at 50% 0%, #123237 0%, #07131c 42%, #04060c 100%);
+    color: #edf7f7; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  body { min-height: 100vh; min-height: 100dvh; padding: max(28px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .top-arrow { position: fixed; right: 22px; top: max(8px, env(safe-area-inset-top)); text-align: right; color: #ffd978; font-size: 12px; line-height: 1.5; letter-spacing: .08em; pointer-events: none; }
+  .top-arrow b { display: block; font-size: 34px; line-height: 1; font-weight: 300; transform: translate(4px, -2px); }
+  .card { width: min(420px, 100%); padding: 26px 22px 22px; border-radius: 20px; background: linear-gradient(170deg, rgba(15, 28, 38, .94), rgba(5, 11, 18, .96)); border: 1px solid rgba(120, 220, 230, .26); box-shadow: 0 24px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08); text-align: center; }
+  .seal { width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 13px; border: 1px solid rgba(255, 217, 120, .55); color: #ffd978; font-family: "KaiTi", "STKaiti", serif; font-weight: 700; font-size: 34px; line-height: 50px; box-shadow: 0 0 26px rgba(255, 217, 120, .14), inset 0 0 18px rgba(255, 217, 120, .08); }
+  .kicker { margin: 0 0 4px; font-size: 10px; letter-spacing: .28em; color: #7c9cb0; }
+  h1 { margin: 0 0 10px; font-family: "KaiTi", "STKaiti", serif; font-size: 28px; letter-spacing: .08em; color: #eefcff; text-shadow: 0 0 26px rgba(42, 245, 208, .22); }
+  .sub { margin: 0 auto 18px; max-width: 330px; color: #9fb7c9; font-size: 13px; line-height: 1.8; }
+  .sub b { color: #ffd978; font-weight: 600; }
+  ol { margin: 0 0 18px; padding: 0; list-style: none; text-align: left; display: grid; gap: 8px; }
+  li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(8, 18, 28, .68); border: 1px solid rgba(140, 200, 220, .12); color: #d8e8ef; font-size: 14px; line-height: 1.55; }
+  li i { flex: 0 0 auto; display: inline-grid; place-items: center; width: 21px; height: 21px; margin-top: 1px; border-radius: 50%; background: rgba(42, 245, 208, .14); color: #5ff5dd; font-size: 12px; font-style: normal; font-weight: 700; }
+  li b { color: #ffd978; font-weight: 600; margin: 0 2px; }
+  .copy-btn { width: 100%; appearance: none; border: 1px solid rgba(110, 240, 224, .55); border-radius: 999px; padding: 13px 20px; background: linear-gradient(90deg, rgba(38, 143, 140, .65), rgba(44, 193, 186, .55)); color: #f3fffd; font: inherit; font-size: 15px; font-weight: 600; letter-spacing: .08em; cursor: pointer; }
+  .copy-btn:active { transform: scale(.985); }
+  #copyStat { min-height: 20px; margin: 10px 0 0; font-size: 12px; color: #87d7ca; line-height: 1.5; }
+  .copy-url { margin: 10px 0 0; padding: 9px 10px; width: 100%; border-radius: 9px; border: 1px solid rgba(140, 200, 220, .2); background: rgba(3, 8, 14, .72); color: #bfe3e8; font-size: 11px; text-align: center; word-break: break-all; user-select: all; -webkit-user-select: all; }
+  .hint { margin-top: 14px; font-size: 11px; color: #6f8a9e; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="top-arrow">点击右上角 <b>↗</b> <span>···</span></div>
+<main class="card">
+  <div class="seal">墨</div>
+  <p class="kicker">BEETLE ADVENTURE</p>
+  <h1>请用系统浏览器打开</h1>
+  <p class="sub">微信内置浏览器不支持全屏横屏游戏，<b>请改用手机自带浏览器</b>（或 Chrome / Edge / Safari）打开。</p>
+  <ol>
+    <li><i>1</i><span>点屏幕右上角的 <b>···</b> 菜单</span></li>
+    <li><i>2</i><span>选择 <b>在浏览器打开</b>（iPhone 是「在 Safari 中打开」）</span></li>
+    <li><i>3</i><span>在浏览器里点一下 <b>全屏横屏开始</b>，就会进入全屏横屏游戏</span></li>
+  </ol>
+  <button id="copyBtn" class="copy-btn" type="button">复制游戏链接</button>
+  <p id="copyStat" role="status" aria-live="polite"></p>
+  <p id="copyUrl" class="copy-url" hidden></p>
+  <p class="hint">微信不允许网页直接调起外部浏览器，需要你点一次右上角菜单。iOS 用户可点下方链接后选择「在 Safari 中打开」。</p>
+</main>
+<script>
+(function () {
+  // 若不是在微信里误入本页，直接回到游戏入口
+  if (!/MicroMessenger/i.test(navigator.userAgent || '')) {
+    location.replace('./index.html');
+    return;
+  }
+  var url = new URL('./index.html', location.href).href;
+  var btn = document.getElementById('copyBtn');
+  var stat = document.getElementById('copyStat');
+  var box = document.getElementById('copyUrl');
+  function fallbackCopy() {
+    var ta = document.createElement('textarea');
+    ta.value = url;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, ta.value.length);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+  btn.addEventListener('click', function () {
+    var done = function (ok) {
+      box.hidden = false;
+      box.textContent = url;
+      stat.textContent = ok ? '已复制。请打开手机浏览器，粘贴到地址栏打开。' : '复制没有成功，请长按下方链接手动复制。';
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { done(true); }).catch(function () { done(fallbackCopy()); });
+    } else {
+      done(fallbackCopy());
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "甲虫冒险 · BEETLE ADVENTURE",
+  "short_name": "甲虫冒险",
+  "description": "甲虫水墨风横版动作游戏：选择你的甲虫，五位甲虫编队切换、八类墨妖、两位 Boss、两卷四幕长关，通关上卷解锁下卷。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "landscape",
+  "background_color": "#04060c",
+  "theme_color": "#04060c",
+  "categories": ["games", "action"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

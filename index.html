@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="screen-orientation" content="landscape">
+<meta name="x5-orientation" content="landscape">
+<meta name="full-screen" content="yes">
+<meta name="x5-fullscreen" content="true">
+<meta name="x5-page-mode" content="app">
+<meta name="browsermode" content="application">
+<meta name="description" content="甲虫冒险 · BEETLE ADVENTURE — 甲虫水墨风横版动作游戏：选择你的甲虫，五位甲虫编队切换、两卷四幕长关、下卷锁链解锁与重制奥义演出">
+<title>甲虫冒险 · BEETLE ADVENTURE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+<canvas id="game" aria-label="甲虫冒险游戏画面"></canvas>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+
+  <!-- ===================== 战斗 HUD ===================== -->
+  <div id="hud" class="hidden">
+    <div class="hud-left glass">
+      <div class="hero-badge"><span id="hudGlyph">岚</span></div>
+      <div class="hud-bars">
+<div class="hud-names"><b id="hudHero">青岚</b><span id="hudRole">甲虫剑士</span></div>
+        <div class="bar hp"><i id="hpFill"></i><span id="hpText">70 / 70</span></div>
+        <div class="bar energy"><i id="energyFill"></i><span id="energyText">能量 0</span></div>
+      </div>
+    </div>
+    <div class="hud-center">
+      <div class="level-line"><span id="levelLabel">第 1 关</span><b id="levelName">墨门长夜</b><span id="actTag" class="act-tag">上幕 · 月下墨林</span></div>
+      <div class="route">
+        <div class="route-fill" id="routeFill"></div>
+        <div class="route-markers" id="routeMarkers"></div>
+        <i id="routeDot"></i>
+      </div>
+    </div>
+    <button id="settingsBtn" class="gear" aria-label="设置" title="设置 (Esc)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><circle cx="12" cy="12" r="7.1"/><path d="M12 2.2v2.7M12 19.1v2.7M2.2 12h2.7M19.1 12h2.7M5.1 5.1l1.9 1.9M17 17l1.9 1.9M18.9 5.1L17 7M7 17l-1.9 1.9"/></svg>
+    </button>
+    <div id="partyBar" class="party-bar" aria-label="甲虫编队"></div>
+    <div id="combo" class="combo"></div>
+    <div id="moveCall" class="move-call" aria-hidden="true"></div>
+    <div id="bossBar" class="boss-bar hidden">
+      <div class="boss-top"><span id="bossTag">BOSS</span><b id="bossName">熔核巨像</b><span id="bossTitle">熔炉之主</span><span id="bossPhase"></span></div>
+      <div class="boss-track"><i id="bossFill"></i><div id="bossTicks"></div></div>
+    </div>
+    <div id="checkpointToast" class="toast"></div>
+  </div>
+
+  <!-- ===================== 触屏控制 ===================== -->
+  <div id="controls" class="hidden" aria-label="战斗操作">
+    <div id="joyZone">
+      <div id="joyBase"><div id="joyNub"></div></div>
+        <span class="joy-hint">左右移动</span>
+    </div>
+    <div id="buttons">
+      <button class="act act-ult" data-act="ult" aria-label="大招">
+        <span class="ring ult-ring" id="ultRing"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.7 7.1.9-5.2 5 1.4 7-6.2-3.7L5.8 21.6 7.2 14.6 2 9.6l7.1-.9z"/></svg>
+        <em>大招</em>
+      </button>
+      <button class="act act-skill" data-act="skill" aria-label="小技能">
+        <span class="ring" id="skillRing"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L20 12l-8 9.5L4 12z M12 7.4L16 12l-4 4.6L8 12z"/></svg>
+        <em>技能</em>
+      </button>
+      <button class="act act-jump" data-act="jump" aria-label="跳跃">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5L12 5l6.5 6.5"/></svg>
+        <em>跳跃</em>
+      </button>
+      <button class="act act-dodge" data-act="dodge" aria-label="闪避">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg>
+        <em>闪避</em>
+      </button>
+      <button class="act act-attack" data-act="attack" aria-label="攻击">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L17.5 6.5M15 4l5 5M18.5 2.5l3 3M5 13l6 6"/></svg>
+        <em>攻击</em>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================== 标题页 ===================== -->
+  <div id="titleScreen" class="screen title-screen">
+    <div class="title-top">
+      <div class="logo">
+        <div class="logo-seal">墨</div>
+        <div class="logo-text">
+          <div class="logo-kicker">BEETLE ADVENTURE · TWO SCROLLS</div>
+          <h1>甲虫冒险<span>甲虫水墨 · 双卷长关</span></h1>
+        </div>
+      </div>
+      <button id="titleSettings" class="gear" aria-label="设置" title="设置">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><circle cx="12" cy="12" r="7.1"/><path d="M12 2.2v2.7M12 19.1v2.7M2.2 12h2.7M19.1 12h2.7M5.1 5.1l1.9 1.9M17 17l1.9 1.9M18.9 5.1L17 7M7 17l-1.9 1.9"/></svg>
+      </button>
+    </div>
+    <div class="title-main">
+      <section class="select-block">
+        <div class="section-head"><h2>选择你的甲虫</h2><span class="mech-head-hint">甲虫列表 · 选择首发 · 战斗中按 1–5 切换</span></div>
+        <div id="heroCards" class="hero-cards mech-list"></div>
+      </section>
+      <section class="select-block level-block">
+        <div class="section-head"><h2>选择长卷</h2><span id="levelIntroLine">墨林尽头的炉火，烧穿了半座山门</span><button id="relockQuick" class="relock-mini hidden" type="button" title="清除下卷解锁记录与存档，重新体验锁链">重新封印</button></div>
+        <div id="levelChips" class="level-chips"></div>
+      </section>
+    </div>
+    <div class="title-actions">
+      <div class="continue-wrap">
+        <button id="btnContinue" class="btn ghost hidden"></button>
+      </div>
+      <button id="btnStart" class="btn primary">开始战斗</button>
+      <span class="hint">A/D 移动 · W/↑ 跳 · J 普攻 · K 技能 · Space/Shift 闪避 · E 大招 · 1–5 切换甲虫 · Esc 设置</span>
+    </div>
+<div class="title-foot">正式版 v1.5.12 · 系统浏览器全屏横屏 · 微信请用外部浏览器 · 双 Boss 强化</div>
+  </div>
+
+  <!-- ===================== 横幅与奥义 ===================== -->
+  <div id="banner" class="banner" aria-live="polite"></div>
+  <div id="ultCutin" class="cutin" aria-hidden="true"></div>
+
+  <!-- ===================== 弹层 ===================== -->
+  <div id="gameOver" class="screen modal hidden">
+    <div class="panel danger-panel">
+      <div class="kicker">INKLINE BREAK</div>
+      <h2>墨线断了</h2>
+      <p id="goText">甲虫受损过重，但检查点还在。</p>
+      <div class="modal-actions">
+        <button id="btnRetry" class="btn primary">从检查点重试</button>
+        <button id="btnGoTitle" class="btn ghost">返回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="levelClear" class="screen modal hidden">
+    <div class="panel">
+      <div class="kicker">GATE CLEARED</div>
+      <h2 id="clearTitle">关卡完成</h2>
+      <p id="clearSub"></p>
+      <div id="clearStats" class="stats"></div>
+      <div class="modal-actions">
+        <button id="btnNext" class="btn primary">下一关</button>
+        <button id="btnReplay" class="btn ghost">重玩本关</button>
+        <button id="btnClearTitle" class="btn ghost">返回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings" class="screen modal hidden">
+    <div class="panel settings-panel">
+      <div class="kicker">SYSTEM</div>
+      <h2>设置</h2>
+<div class="setting-row"><div><b>背景音乐</b><span>每幕独立生成的合成器节奏</span></div><button id="musicToggle" class="toggle">开</button></div>
+<div class="setting-row"><div><b>打击音效</b><span>分层瞬态、冲击与材质音</span></div><button id="sfxToggle" class="toggle">开</button></div>
+<div class="setting-row"><div><b>音频检测</b><span id="audioHint">点击试听刀光、暴击与奥义音效</span></div><button id="audioTest" class="toggle auto">试听</button></div>
+<div class="setting-row"><div><b>全屏显示</b><span>浏览器允许时可锁定横屏</span></div><button id="fsToggle" class="toggle">自动</button></div>
+<div class="setting-row"><div><b>重新封印下卷</b><span>清除下卷解锁记录与存档，重新查看 X 形锁链</span></div><button id="relockBtn" class="toggle auto">重新封印</button></div>
+      <div class="setting-row"><div><b>退出并保存</b><span>当前检查点会写入本机存档</span></div><button id="btnExit" class="btn small danger">退出</button></div>
+      <div class="modal-actions">
+        <button id="btnResume" class="btn primary">继续游戏</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="exitScreen" class="screen modal hidden">
+    <div class="panel">
+      <div class="kicker">SESSION CLOSED</div>
+      <h2>会话已结束</h2>
+      <p>进度已保存。若浏览器阻止了自动关闭，你可以安全关闭此页面。</p>
+      <div class="modal-actions"><button id="btnReenter" class="btn primary">重新进入</button></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 加载兜底：任意脚本/样式加载失败或首屏超时，显示可重试提示，不让页面无声白屏 -->
+<style>
+#bootFallback[hidden]{display:none!important}
+#bootFallback{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(4,8,14,.95);color:#e8f2f4;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+#bootFallback .bf-box{width:min(420px,100%);text-align:center;padding:24px 20px;border-radius:16px;border:1px solid rgba(150,220,240,.26);background:rgba(10,18,30,.94);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#bootFallback h2{margin:0 0 10px;font-size:20px;letter-spacing:.08em}
+#bootFallback p{margin:0 0 16px;font-size:13px;line-height:1.75;color:#9fb7c9}
+#bootFallback button{appearance:none;border:1px solid rgba(110,240,224,.55);border-radius:999px;padding:10px 26px;background:rgba(20,70,72,.7);color:#eafffb;font-size:14px;font-family:inherit;letter-spacing:.1em;cursor:pointer}
+</style>
+<div id="bootFallback" hidden role="alert" aria-live="assertive">
+  <div class="bf-box">
+    <h2>游戏资源没有加载完整</h2>
+    <p>可能是网络短暂波动。成功打开一次后，游戏会自动缓存到本机，之后断网也能打开。<br>请确认网络连接后重试。</p>
+    <button type="button" onclick="location.reload()">重新加载</button>
+  </div>
+</div>
+
+<!-- 非微信手机浏览器竖屏时的“单点启动”入口：浏览器要求至少一次用户手势才能全屏 + 锁定横屏 -->
+<style>
+#portraitGate[hidden]{display:none!important}
+#portraitGate{position:fixed;inset:0;z-index:95000;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(120% 70% at 50% 0%,#123237 0%,#07131c 46%,#04060c 100%);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#edf7f7}
+#portraitGate .pg-box{width:min(360px,100%);padding:28px 22px 22px;text-align:center;border-radius:20px;border:1px solid rgba(120,220,230,.26);background:linear-gradient(170deg,rgba(15,28,38,.94),rgba(5,11,18,.96));box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+#portraitGate .pg-seal{width:52px;height:52px;margin:0 auto 10px;border-radius:13px;border:1px solid rgba(255,217,120,.55);color:#ffd978;font-family:"KaiTi","STKaiti",serif;font-weight:700;font-size:34px;line-height:50px;box-shadow:0 0 26px rgba(255,217,120,.14)}
+#portraitGate .pg-kicker{margin:0 0 3px;font-size:10px;letter-spacing:.28em;color:#7c9cb0}
+#portraitGate h2{margin:0 0 10px;font-family:"KaiTi","STKaiti",serif;font-size:29px;letter-spacing:.1em;color:#eefcff;text-shadow:0 0 26px rgba(42,245,208,.22)}
+#portraitGate .pg-desc{margin:0 0 20px;font-size:13px;line-height:1.75;color:#9fb7c9}
+#portraitGate button{width:100%;appearance:none;border:1px solid rgba(110,240,224,.55);border-radius:999px;padding:14px 20px;background:linear-gradient(90deg,rgba(38,143,140,.65),rgba(44,193,186,.55));color:#f3fffd;font:inherit;font-size:16px;font-weight:600;letter-spacing:.08em;cursor:pointer}
+#portraitGate .pg-note{margin:12px 0 0;min-height:36px;font-size:11px;line-height:1.65;color:#7e9bae}
+</style>
+<div id="portraitGate" hidden role="dialog" aria-modal="true" aria-labelledby="pgTitle">
+  <div class="pg-box">
+    <div class="pg-seal">墨</div>
+    <p class="pg-kicker">BEETLE ADVENTURE</p>
+    <h2 id="pgTitle">甲虫冒险</h2>
+    <p class="pg-desc">点击下方按钮，直接进入全屏横屏</p>
+    <button id="portraitEnter" type="button">全屏横屏开始</button>
+    <p id="portraitNote" class="pg-note">浏览器要求先有一次点击，才能开启全屏与方向锁定。</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var ua = navigator.userAgent || '';
+  var uaMobile = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua);
+  var touchCapable = (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+    ('ontouchstart' in window) || uaMobile;
+
+  // 舍弃微信内置浏览器：微信里打开直接进入“用系统浏览器打开”引导页（不加载游戏脚本）
+  if (/MicroMessenger/i.test(ua)) {
+    location.replace('./open-browser.html');
+    return;
+  }
+
+  // 非微信触屏浏览器：用一页单点入口，在用户点击的同一次手势里申请全屏 + 横屏锁定。
+  // 竖屏时防止挤成竖版；横屏打开时也确保先进入全屏。之后“开始战斗/继续上次”绝不再次调用全屏 API，
+  // 避免从横屏标题点开始后因浏览器重新进入全屏而翻回竖屏（v1.5.12 修复）。
+  var portraitGate = document.getElementById('portraitGate');
+  var portraitEnter = document.getElementById('portraitEnter');
+  var portraitNote = document.getElementById('portraitNote');
+  var gateSkipped = false;
+  var gateEntered = false;
+  var fullscreenApi = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  function fsActive() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function isPortraitView() {
+    return window.innerHeight > window.innerWidth * 1.02;
+  }
+  function syncPortraitGate() {
+    if (!portraitGate) return;
+    if (!touchCapable || !fullscreenApi || gateSkipped) { portraitGate.hidden = true; return; }
+    if (fsActive() && !isPortraitView()) gateEntered = true;
+    // 触屏设备：未全屏就显示入口；已全屏但方向锁定未生效（仍竖屏）时保留入口，转过手机即自动消失
+    portraitGate.hidden = !(!gateEntered && (!fsActive() || isPortraitView()));
+  }
+  // 安装为全屏 PWA / standalone 时不需要再点入口
+  try {
+    if (window.matchMedia && (window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches)) gateEntered = true;
+  } catch (e) {}
+  syncPortraitGate();
+  window.addEventListener('resize', syncPortraitGate);
+  window.addEventListener('orientationchange', function () { setTimeout(syncPortraitGate, 220); });
+  document.addEventListener('fullscreenchange', syncPortraitGate);
+  document.addEventListener('webkitfullscreenchange', syncPortraitGate);
+  if (portraitEnter) {
+    portraitEnter.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var el = document.documentElement;
+      var p = null;
+      try {
+        if (el.requestFullscreen) p = el.requestFullscreen({ navigationUI: 'hide' });
+        else if (el.webkitRequestFullscreen) p = el.webkitRequestFullscreen();
+      } catch (e) {}
+      function lock() {
+        try {
+          if (screen.orientation && screen.orientation.lock) {
+            var q = screen.orientation.lock('landscape');
+            if (q && q.catch) q.catch(function () {
+              if (portraitNote) portraitNote.textContent = '系统没有允许自动旋转：请把手机横过来，再点一次按钮；或改用 Chrome / Edge / 手机系统浏览器。';
+            });
+          } else if (portraitNote) {
+            portraitNote.textContent = '当前浏览器不支持锁定方向：请把手机横过来，再点一次按钮。';
+          }
+        } catch (e) {}
+      }
+      if (p && p.then) {
+        p.then(function () { lock(); }).catch(function () {
+          // 全屏 API 被拒绝：已在横屏就放行（窗口内横屏可玩），仍竖屏则保留入口并提示
+          if (!isPortraitView()) gateSkipped = true;
+          lock();
+        });
+      } else {
+        if (!isPortraitView()) gateSkipped = true;
+        lock();
+      }
+      syncPortraitGate();
+      setTimeout(syncPortraitGate, 200);
+      setTimeout(syncPortraitGate, 500);
+      setTimeout(syncPortraitGate, 1100);
+    });
+  }
+
+  window.__gameBooted = false;
+  function showBootFallback() {
+    if (window.__gameBooted) return;
+    var el = document.getElementById('bootFallback');
+    if (el) el.hidden = false;
+  }
+  // 任何外部脚本/样式加载失败或 9 秒仍未就绪：给出明确重试按钮，而不是一直白屏
+  window.addEventListener('error', function (ev) {
+    if (window.__gameBooted) return;
+    var t = ev && ev.target;
+    if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) showBootFallback();
+  }, true);
+  window.addEventListener('unhandledrejection', function () {
+    if (!window.STG || !window.STG.game) showBootFallback();
+  });
+  window.__bootTimer = setTimeout(function () { if (!window.__gameBooted) showBootFallback(); }, 9000);
+  // 提前挂好加载兜底并注册 SW（放在所有外部脚本之前；SW 在页面 load 后开始预缓存，不抢首屏带宽）
+  function bootRegisterSW() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  }
+  if (document.readyState === 'complete') bootRegisterSW();
+  else window.addEventListener('load', bootRegisterSW, { once: true });
+})();
+</script>
+
+<script src="js/data.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/world.js"></script>
+<script src="js/art.js"></script>
+<script src="js/art-enemies.js"></script>
+<script src="js/art-bosses.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
