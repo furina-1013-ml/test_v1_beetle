@@ -1,7 +1,7 @@
 ﻿/* 甲虫冒险 · Service Worker
    缓存优先 + 安装时预缓存全部静态资源；首次成功打开后，断网或 GitHub Pages 波动时仍可启动。
    只有 sw.js 内容变化（新版本发布）时浏览器才会安装新缓存并在下一次打开时切换。 */
-const CACHE = 'inkline-ten-gates-v12-browser';
+const CACHE = 'inkline-ten-gates-v13-rotate';
 const ASSETS = [
   './',
   './index.html',

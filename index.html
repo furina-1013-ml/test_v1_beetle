@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -120,7 +120,7 @@
       <button id="btnStart" class="btn primary">开始战斗</button>
       <span class="hint">A/D 移动 · W/↑ 跳 · J 普攻 · K 技能 · Space/Shift 闪避 · E 大招 · 1–5 切换甲虫 · Esc 设置</span>
     </div>
-<div class="title-foot">正式版 v1.5.12 · 系统浏览器全屏横屏 · 微信请用外部浏览器 · 双 Boss 强化</div>
+<div class="title-foot">正式版 v1.5.13 · 竖屏锁定自动横屏兜底 · 微信请用外部浏览器 · 双 Boss 强化</div>
   </div>
 
   <!-- ===================== 横幅与奥义 ===================== -->
@@ -234,6 +234,7 @@
     location.replace('./open-browser.html');
     return;
   }
+  var framedMode = /[?&]framed=1(?:&|$)/.test(location.search);
 
   // 非微信触屏浏览器：用一页单点入口，在用户点击的同一次手势里申请全屏 + 横屏锁定。
   // 竖屏时防止挤成竖版；横屏打开时也确保先进入全屏。之后“开始战斗/继续上次”绝不再次调用全屏 API，
@@ -242,7 +243,9 @@
   var portraitEnter = document.getElementById('portraitEnter');
   var portraitNote = document.getElementById('portraitNote');
   var gateSkipped = false;
-  var gateEntered = false;
+  var gateEntered = framedMode;
+  var rotationFallback = false;
+  var rotatorFrame = null;
   var fullscreenApi = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
   function fsActive() {
     return !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -252,6 +255,7 @@
   }
   function syncPortraitGate() {
     if (!portraitGate) return;
+    if (framedMode || rotationFallback) { portraitGate.hidden = true; return; }
     if (!touchCapable || !fullscreenApi || gateSkipped) { portraitGate.hidden = true; return; }
     if (fsActive() && !isPortraitView()) gateEntered = true;
     // 触屏设备：未全屏就显示入口；已全屏但方向锁定未生效（仍竖屏）时保留入口，转过手机即自动消失
@@ -266,6 +270,58 @@
   window.addEventListener('orientationchange', function () { setTimeout(syncPortraitGate, 220); });
   document.addEventListener('fullscreenchange', syncPortraitGate);
   document.addEventListener('webkitfullscreenchange', syncPortraitGate);
+  // 有些手机开了“竖屏锁定”，或浏览器不支持方向锁定：全屏后屏幕仍是竖的。
+  // 这时不要求用户去找全屏里的小转屏按钮，直接把游戏放进一个按 844×390 真实横屏视口运行的 iframe，
+  // 再把整个 iframe 顺时针旋转 90°。顶层文档保持全屏，所以玩家看到的就是“全屏横屏游戏”。
+  function fitRotator() {
+    if (!rotatorFrame) return;
+    var vw = window.innerWidth || 390;
+    var vh = window.innerHeight || 844;
+    if (vh > vw * 1.02) {
+      rotatorFrame.style.width = vh + 'px';
+      rotatorFrame.style.height = vw + 'px';
+      rotatorFrame.style.transform = 'translate(-50%, -50%) rotate(90deg)';
+    } else {
+      rotatorFrame.style.width = vw + 'px';
+      rotatorFrame.style.height = vh + 'px';
+      rotatorFrame.style.transform = 'translate(-50%, -50%)';
+    }
+  }
+  function activateRotatedFallback() {
+    if (rotationFallback || framedMode) return;
+    rotationFallback = true;
+    // 冻结顶层旧游戏，避免和旋转 iframe 里的游戏同时跑/双音轨
+    window.__gameSuspended = true;
+    try { if (window.STG && STG.audio && STG.audio.stopMusic) STG.audio.stopMusic(); } catch (e) {}
+    var oldApp = document.getElementById('app');
+    if (oldApp) oldApp.style.display = 'none';
+    if (portraitGate) portraitGate.hidden = true;
+    var boot = document.getElementById('bootFallback');
+    if (boot) boot.hidden = true;
+    var f = document.createElement('iframe');
+    f.id = 'rotator';
+    f.title = '甲虫冒险';
+    f.setAttribute('allow', 'fullscreen; autoplay');
+    f.setAttribute('allowfullscreen', '');
+    f.src = './index.html?framed=1';
+    f.style.cssText = 'position:fixed;left:50%;top:50%;border:0;display:block;background:#04060c;z-index:96000;';
+    document.body.appendChild(f);
+    rotatorFrame = f;
+    fitRotator();
+    window.addEventListener('resize', fitRotator);
+    window.addEventListener('orientationchange', function () { setTimeout(fitRotator, 80); setTimeout(fitRotator, 240); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitRotator);
+  }
+  function scheduleFallbackCheck() {
+    if (framedMode) return;
+    function check() {
+      if (rotationFallback) return;
+      // 900ms 后仍是竖屏 → 不依赖系统转屏，直接切到旋转后的横屏 iframe（顶层保持全屏）
+      if (isPortraitView()) activateRotatedFallback();
+    }
+    setTimeout(check, 900);
+    setTimeout(check, 1600);
+  }
   if (portraitEnter) {
     portraitEnter.addEventListener('click', function (ev) {
       ev.preventDefault();
@@ -280,10 +336,10 @@
           if (screen.orientation && screen.orientation.lock) {
             var q = screen.orientation.lock('landscape');
             if (q && q.catch) q.catch(function () {
-              if (portraitNote) portraitNote.textContent = '系统没有允许自动旋转：请把手机横过来，再点一次按钮；或改用 Chrome / Edge / 手机系统浏览器。';
+              if (portraitNote) portraitNote.textContent = '系统不允许锁定方向：正在自动切换到横屏兼容画面…';
             });
           } else if (portraitNote) {
-            portraitNote.textContent = '当前浏览器不支持锁定方向：请把手机横过来，再点一次按钮。';
+            portraitNote.textContent = '当前浏览器不支持锁定方向：正在自动切换横屏兼容画面…';
           }
         } catch (e) {}
       }
@@ -298,6 +354,7 @@
         lock();
       }
       syncPortraitGate();
+      scheduleFallbackCheck();
       setTimeout(syncPortraitGate, 200);
       setTimeout(syncPortraitGate, 500);
       setTimeout(syncPortraitGate, 1100);

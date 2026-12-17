@@ -6180,6 +6180,8 @@
      ====================================================================== */
   var lastFrame = 0;
   function frame(now) {
+    // 竖屏系统锁定 → 已切到旋转 iframe 兼容画面时，冻结顶层旧游戏循环
+    if (window.__gameSuspended) return;
     requestAnimationFrame(frame);
     if (!lastFrame) lastFrame = now;
     var rawMs = Math.max(0, now - lastFrame);
